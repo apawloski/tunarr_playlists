@@ -37,6 +37,16 @@ def _norm(title: str) -> str:
     return re.sub(r'[^a-z0-9]+', ' ', title.lower()).strip()
 
 
+def read_titles_file(f) -> List[str]:
+    """Lines of "Title (Year)"; whole-line "# " comments and trailing "  # note" are ignored."""
+    out = []
+    for line in f:
+        line = re.sub(r"\s+#\s.*$", "", line).strip()
+        if line and not line.startswith('# '):
+            out.append(line)
+    return out
+
+
 def parse_title(entry: str) -> Tuple[str, Optional[int]]:
     m = re.match(r'^(.*?)\s*\((\d{4})\)\s*$', entry)
     return (m.group(1), int(m.group(2))) if m else (entry, None)

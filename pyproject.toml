@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 tunarr-sync = "tunarr_playlists.main:main"
+tunarr-foreign-subs = "tunarr_playlists.foreign_subs:main"
 
 [build-system]
 requires = ["hatchling"]

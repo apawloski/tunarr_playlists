@@ -155,6 +155,26 @@ titles are always kept; filter matches are added on top).
 Air counts are read from Tunarr once per run and updated as each channel is
 built, so later channels in the same run see earlier ones.
 
+### Burned-in Subtitles for Foreign Films (`tunarr-foreign-subs`)
+
+Plex Live TV can't turn on subtitles for a Tunarr stream, so foreign-language films
+need English subtitles burned into the video. `content/world.txt` lists those films
+with their original language (`Parasite (2019)  # kor`). Running
+
+```bash
+uv run tunarr-foreign-subs        # add --dry-run to preview
+```
+
+creates or updates a Tunarr stream-selection profile: for each listed film, play the
+original-language audio and burn English subtitles; for everything else, English audio
+and no subtitles. It links that profile to every channel whose lineup contains a
+listed film, turns subtitles on for those channels, and pre-extracts any embedded
+English text subtitles into Tunarr's cache. Run it again after lineups change; a
+nightly cron job is the easy way.
+
+Requires Tunarr's `webvttSidecarEnabled` feature flag to be **off**. With it on, text
+subtitles become a WebVTT sidecar that Plex never shows.
+
 ## Getting Your Plex Token
 
 1. Open Plex Web App

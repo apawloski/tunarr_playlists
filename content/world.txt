@@ -1,109 +1,110 @@
-# Non-English-language films in the Plex library (picked by original title / audio language, reviewed by hand)
-3 Idiots (2009)
-A House Made of Splinters (2022)
-A Man Escaped (1956)
-A Separation (2011)
-A Sun (2019)
-All Quiet on the Western Front (2022)
-Alps (2011)
-Amour (2012)
-Amélie (2001)
-Andhadhun (2018)
-Another Round (2020)
-Arrietty (2010)
-Au Revoir les Enfants (1987)
-Autumn Sonata (1978)
-Burning (2018)
-Certified Copy (2010)
-Cinema Paradiso (1988)
-City of God (2002)
-Cold War (2018)
-Collective (2019)
-Corpus Christi (2019)
-Crouching Tiger, Hidden Dragon (2000)
-Céline and Julie Go Boating (1974)
-Decision to Leave (2022)
-Dil Chahta Hai (2001)
-Dogtooth (2009)
-Drishyam (2013)
-Drive My Car (2021)
-Elle (2016)
-Faces Places (2017)
-Fire at Sea (2016)
-Flee (2021)
-Godzilla (1954)
-Godzilla Minus One (2023)
-Godzilla vs. Biollante (1989)
-Godzilla vs. Mechagodzilla (1974)
-Goodbye to Language (2014)
-Holy Motors (2012)
-Honeyland (2019)
-How to Make Millions Before Grandma Dies (2024)
-I'm Still Here (2024)
-Ida (2013)
-Ikiru (1952)
-In the Mood for Love (2000)
-Infernal Affairs (2002)
-L'Atalante (1934)
-Lagaan: Once Upon a Time in India (2001)
-Last Year at Marienbad (1961)
-Life Is Beautiful (1997)
-Like Stars on Earth (2007)
-M (1931)
-Memories of Murder (2003)
-Minari (2020)
-Mothra vs. Godzilla (1964)
-My Neighbor Totoro (1988)
-Neon Genesis Evangelion: The End of Evangelion (1997)
-Never Gonna Snow Again (2021)
-Never Look Away (2018)
-No Other Choice (2025)
-Of Fathers and Sons (2017)
-Oldboy (2003)
-Oslo, August 31st (2011)
-PK (2014)
-Pain and Glory (2019)
-Pan's Labyrinth (2006)
-Parasite (2019)
-Playtime (1967)
-Portrait of a Lady on Fire (2019)
-Rang De Basanti (2006)
-Ratsasan (2018)
-Reprise (2006)
-Rififi (1955)
-Roma (2018)
-Run Lola Run (1998)
-Shoplifters (2018)
-Silmido (2003)
-Speak No Evil (2022)
-Spirited Away (2001)
-Synonyms (2019)
-The 400 Blows (1959)
-The Count of Monte Cristo (2024)
-The Edge of Democracy (2019)
-The Hater (2020)
-The Hunt (2012)
-The Illusionist (2010)
-The Intouchables (2011)
-The Mole Agent (2020)
-The Painter and the Thief (2020)
-The Secret Agent (2025)
-The Tale of The Princess Kaguya (2013)
-The Truffle Hunters (2020)
-The Turin Horse (2011)
-The Wind Rises (2013)
-The Worst Person in the World (2021)
-The Zone of Interest (2023)
-Timbuktu (2014)
-Time of the Gypsies (1988)
-Titane (2021)
-Toni Erdmann (2016)
-Train to Busan (2016)
-Transit (2018)
-Uncle Boonmee Who Can Recall His Past Lives (2010)
-Vitalina Varela (2019)
-Volver (2006)
-Warsaw 44 (2014)
-Winter Sleep (2014)
-Y Tu Mamá También (2001)
-Zama (2017)
+# Non-English-language films in the Plex library (picked by original title / audio language, reviewed by hand).
+# Format: Title (Year)  # original-language ISO 639-2 code (used to pick the original audio track + burn English subs)
+3 Idiots (2009)  # hin
+A House Made of Splinters (2022)  # ukr
+A Man Escaped (1956)  # fra
+A Separation (2011)  # fas
+A Sun (2019)  # zho
+All Quiet on the Western Front (2022)  # deu
+Alps (2011)  # ell
+Amour (2012)  # fra
+Amélie (2001)  # fra
+Andhadhun (2018)  # hin
+Another Round (2020)  # dan
+Arrietty (2010)  # jpn
+Au Revoir les Enfants (1987)  # fra
+Autumn Sonata (1978)  # swe
+Burning (2018)  # kor
+Certified Copy (2010)  # fra
+Cinema Paradiso (1988)  # ita
+City of God (2002)  # por
+Cold War (2018)  # pol
+Collective (2019)  # ron
+Corpus Christi (2019)  # pol
+Crouching Tiger, Hidden Dragon (2000)  # zho
+Céline and Julie Go Boating (1974)  # fra
+Decision to Leave (2022)  # kor
+Dil Chahta Hai (2001)  # hin
+Dogtooth (2009)  # ell
+Drishyam (2013)  # mal
+Drive My Car (2021)  # jpn
+Elle (2016)  # fra
+Faces Places (2017)  # fra
+Fire at Sea (2016)  # ita
+Flee (2021)  # dan
+Godzilla (1954)  # jpn
+Godzilla Minus One (2023)  # jpn
+Godzilla vs. Biollante (1989)  # jpn
+Godzilla vs. Mechagodzilla (1974)  # jpn
+Goodbye to Language (2014)  # fra
+Holy Motors (2012)  # fra
+Honeyland (2019)  # mkd
+How to Make Millions Before Grandma Dies (2024)  # tha
+I'm Still Here (2024)  # por
+Ida (2013)  # pol
+Ikiru (1952)  # jpn
+In the Mood for Love (2000)  # zho
+Infernal Affairs (2002)  # zho
+L'Atalante (1934)  # fra
+Lagaan: Once Upon a Time in India (2001)  # hin
+Last Year at Marienbad (1961)  # fra
+Life Is Beautiful (1997)  # ita
+Like Stars on Earth (2007)  # hin
+M (1931)  # deu
+Memories of Murder (2003)  # kor
+Minari (2020)  # kor
+Mothra vs. Godzilla (1964)  # jpn
+My Neighbor Totoro (1988)  # jpn
+Neon Genesis Evangelion: The End of Evangelion (1997)  # jpn
+Never Gonna Snow Again (2021)  # pol
+Never Look Away (2018)  # deu
+No Other Choice (2025)  # kor
+Of Fathers and Sons (2017)  # ara
+Oldboy (2003)  # kor
+Oslo, August 31st (2011)  # nor
+PK (2014)  # hin
+Pain and Glory (2019)  # spa
+Pan's Labyrinth (2006)  # spa
+Parasite (2019)  # kor
+Playtime (1967)  # fra
+Portrait of a Lady on Fire (2019)  # fra
+Rang De Basanti (2006)  # hin
+Ratsasan (2018)  # tam
+Reprise (2006)  # nor
+Rififi (1955)  # fra
+Roma (2018)  # spa
+Run Lola Run (1998)  # deu
+Shoplifters (2018)  # jpn
+Silmido (2003)  # kor
+Speak No Evil (2022)  # dan
+Spirited Away (2001)  # jpn
+Synonyms (2019)  # fra
+The 400 Blows (1959)  # fra
+The Count of Monte Cristo (2024)  # fra
+The Edge of Democracy (2019)  # por
+The Hater (2020)  # pol
+The Hunt (2012)  # dan
+The Illusionist (2010)  # fra
+The Intouchables (2011)  # fra
+The Mole Agent (2020)  # spa
+The Painter and the Thief (2020)  # nor
+The Secret Agent (2025)  # por
+The Tale of The Princess Kaguya (2013)  # jpn
+The Truffle Hunters (2020)  # ita
+The Turin Horse (2011)  # hun
+The Wind Rises (2013)  # jpn
+The Worst Person in the World (2021)  # nor
+The Zone of Interest (2023)  # deu
+Timbuktu (2014)  # ara
+Time of the Gypsies (1988)  # rom
+Titane (2021)  # fra
+Toni Erdmann (2016)  # deu
+Train to Busan (2016)  # kor
+Transit (2018)  # deu
+Uncle Boonmee Who Can Recall His Past Lives (2010)  # tha
+Vitalina Varela (2019)  # por
+Volver (2006)  # spa
+Warsaw 44 (2014)  # pol
+Winter Sleep (2014)  # tur
+Y Tu Mamá También (2001)  # spa
+Zama (2017)  # spa

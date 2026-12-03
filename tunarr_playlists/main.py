@@ -14,7 +14,7 @@ from .tunarr_client import TunarrClient
 from .letterboxd_client import LetterboxdClient
 from .llm_client import LlmThemeClient
 from .config import ConfigLoader, ChannelConfig
-from .movie_filter import select_movies
+from .movie_filter import select_movies, read_titles_file
 from collections import Counter
 import time
 
@@ -688,7 +688,7 @@ def sync_movies_to_channel(
         path = src['titles_file']
         path = path if os.path.isabs(path) else os.path.join(config_dir, path)
         with open(path, encoding='utf-8') as f:
-            src['titles'] = list(src.get('titles', [])) + [l.strip() for l in f if l.strip() and not l.startswith('#')]
+            src['titles'] = list(src.get('titles', [])) + read_titles_file(f)
 
     movies, missing = select_movies(_library_cache[library_name], src, air.excluding(channel_number))
     if missing:
