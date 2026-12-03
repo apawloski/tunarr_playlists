@@ -97,6 +97,64 @@ Or set it as an environment variable:
 CHANNELS_CONFIG=/path/to/my-channels.yaml uv run tunarr-sync
 ```
 
+### TV Show Channels (`plex_shows`)
+
+Build a "network" from whole shows. Episodes from all listed shows are pooled
+and shuffled; each show contributes at most `max_per_show` random episodes
+(default 150) so long-running shows don't take over. Season 0 (specials) is
+skipped unless `include_specials: true`.
+
+```yaml
+  - name: "Must See TV"
+    number: 3
+    source:
+      type: plex_shows
+      shows: ["Seinfeld", "Friends", "Cheers", "The Office (US)"]
+      max_per_show: 150
+```
+
+Show titles must match Plex exactly (case-insensitive), including any year
+suffix Plex adds, e.g. `"Archer (2009)"`.
+
+### Movie Channels from Plex Metadata (`plex_movies`)
+
+Select movies by Plex metadata, by an explicit title list, or both (explicit
+titles are always kept; filter matches are added on top).
+
+| Key | Meaning |
+|---|---|
+| `library` | Plex library name (default `Movies`) |
+| `titles` / `titles_file` | Explicit picks as `Title (Year)`; the year allows ±1 |
+| `genres` / `exclude_genres` | Any of / none of these genres |
+| `studios`, `directors` | Any of these |
+| `year_min`, `year_max` | Release year range |
+| `content_ratings` | e.g. `[G, PG]` |
+| `limit` | Keep at most this many |
+| `prefer_less_aired` | When trimming to `limit`, keep movies that air on the fewest other Tunarr channels |
+| `only_unaired` | Keep only movies on no other channel (a "deep cuts" channel; put it last in the file) |
+| `order` | `random` (default) or `year` (release order, e.g. a Bond marathon) |
+
+```yaml
+  - name: "The 90s"
+    number: 21
+    source:
+      type: plex_movies
+      year_min: 1990
+      year_max: 1999
+      exclude_genres: [Documentary]
+      limit: 150
+      prefer_less_aired: true
+
+  - name: "Mob Movies"
+    number: 53
+    source:
+      type: plex_movies
+      titles_file: content/mob.txt
+```
+
+Air counts are read from Tunarr once per run and updated as each channel is
+built, so later channels in the same run see earlier ones.
+
 ## Getting Your Plex Token
 
 1. Open Plex Web App
@@ -113,6 +171,12 @@ Run the sync script to process all channels defined in your `channels.yaml`:
 uv run tunarr-sync
 ```
 
+To sync only some channels (recommended — a full run reshuffles every channel):
+
+```bash
+uv run tunarr-sync --only 3,8,21
+```
+
 The script will:
 1. Load all channel configurations from `channels.yaml`
 2. Connect to your Plex server and Tunarr instance
@@ -120,6 +184,8 @@ The script will:
    - **For Plex playlists**: Fetch items from the playlist and add to channel
    - **For Letterboxd lists**: Scrape the list, search Plex for each movie, add found movies to channel
    - **For movie list files**: Read movies from file, deduplicate, search Plex for each movie, add found movies to channel
+   - **For TV shows**: Pool episodes from the listed shows, cap per show, shuffle
+   - **For Plex metadata movies**: Filter the library and/or resolve listed titles
 4. Create channels if they don't exist
 5. Update existing channels (replace or append based on config)
 6. Display a summary of results

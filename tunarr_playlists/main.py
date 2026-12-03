@@ -14,6 +14,9 @@ from .tunarr_client import TunarrClient
 from .letterboxd_client import LetterboxdClient
 from .llm_client import LlmThemeClient
 from .config import ConfigLoader, ChannelConfig
+from .movie_filter import select_movies
+from collections import Counter
+import time
 
 # Configure logging
 logging.basicConfig(
@@ -574,6 +577,151 @@ def sync_llm_theme_to_channel(
     logger.info(f"  Movies not found: {len(not_found)}")
 
 
+def sync_shows_to_channel(
+    plex_client: PlexClient,
+    tunarr_client: TunarrClient,
+    shows: List[str],
+    channel_name: str,
+    channel_number: int,
+    max_per_show: int = 150,
+    include_specials: bool = False,
+    randomize: bool = True
+) -> None:
+    """Build a TV channel from a list of Plex shows.
+
+    Each show contributes at most `max_per_show` randomly chosen episodes so a
+    long-running show (The Simpsons, Sesame Street) doesn't drown out the rest.
+    """
+    logger.info(f"Starting shows sync: {len(shows)} shows -> '{channel_name}' (#{channel_number})")
+
+    episodes_by_show = plex_client.get_show_episodes(shows, include_specials=include_specials)
+    missing = [t for t, eps in episodes_by_show.items() if not eps]
+
+    plex_items = []
+    for title, eps in episodes_by_show.items():
+        if max_per_show and len(eps) > max_per_show:
+            eps = random.sample(eps, max_per_show)
+            logger.info(f"  {title}: capped to {max_per_show} episodes")
+        plex_items.extend(eps)
+
+    if not plex_items:
+        logger.error(f"No episodes found for any show on channel {channel_name}")
+        return
+
+    channel = tunarr_client.get_channel_by_number(channel_number)
+    if not channel:
+        logger.info(f"Creating new channel: {channel_name} (#{channel_number})")
+        channel = tunarr_client.create_channel(name=channel_name, number=channel_number)
+    else:
+        logger.info(f"Channel #{channel_number} exists: {channel.get('name')} (ID: {channel.get('id')})")
+        if channel.get('name') != channel_name:
+            logger.info(f"Updating channel name: '{channel.get('name')}' -> '{channel_name}'")
+            tunarr_client.update_channel(channel['id'], name=channel_name)
+
+    media_source_id = tunarr_client.get_plex_media_source_id(plex_client.server_name)
+    if not media_source_id:
+        logger.error(f"Plex server '{plex_client.server_name}' not configured in Tunarr. Please add it first.")
+        return
+
+    programs = convert_plex_to_tunarr_programs(plex_items, media_source_id, plex_client.server_name)
+    if randomize:
+        random.shuffle(programs)
+
+    tunarr_client.add_programs_to_channel(channel['id'], programs)
+
+    logger.info("✓ Sync completed successfully!")
+    logger.info(f"  Channel: {channel_name} (#{channel_number})")
+    logger.info(f"  Programs: {len(programs)}")
+    if missing:
+        logger.warning(f"  Shows not found in Plex: {', '.join(missing)}")
+
+
+class AirCounts:
+    """How many channels each Plex item currently airs on, kept current during a run."""
+
+    def __init__(self, tunarr_client: TunarrClient):
+        self.per_channel: Dict[int, set] = {}
+        for ch in tunarr_client.get_channels():
+            data = tunarr_client._request('GET', f"/channels/{ch['id']}/programming").json()
+            keys = set()
+            for item in data.get('lineup', []):
+                prog = data['programs'].get(item.get('id'), {})
+                prog = prog.get('program') or prog
+                if prog.get('externalId'):
+                    keys.add(str(prog['externalId']))
+            self.per_channel[ch['number']] = keys
+        logger.info(f"Loaded air counts from {len(self.per_channel)} channels")
+
+    def excluding(self, number: int) -> Counter:
+        counts = Counter()
+        for n, keys in self.per_channel.items():
+            if n != number:
+                counts.update(keys)
+        return counts
+
+    def set_channel(self, number: int, keys) -> None:
+        self.per_channel[number] = set(str(k) for k in keys)
+
+
+_library_cache: Dict[str, list] = {}
+_air_counts: Dict[str, AirCounts] = {}
+
+
+def sync_movies_to_channel(
+    plex_client: PlexClient,
+    tunarr_client: TunarrClient,
+    source: Dict[str, Any],
+    channel_name: str,
+    channel_number: int,
+    config_dir: str,
+) -> None:
+    """Build a movie channel from Plex metadata filters and/or explicit titles."""
+    library_name = source.get('library', 'Movies')
+    if library_name not in _library_cache:
+        _library_cache[library_name] = plex_client.get_library_movies(library_name)
+    if 'counts' not in _air_counts:
+        _air_counts['counts'] = AirCounts(tunarr_client)
+    air = _air_counts['counts']
+
+    src = dict(source)
+    if src.get('titles_file'):
+        path = src['titles_file']
+        path = path if os.path.isabs(path) else os.path.join(config_dir, path)
+        with open(path, encoding='utf-8') as f:
+            src['titles'] = list(src.get('titles', [])) + [l.strip() for l in f if l.strip() and not l.startswith('#')]
+
+    movies, missing = select_movies(_library_cache[library_name], src, air.excluding(channel_number))
+    if missing:
+        logger.info(f"{len(missing)} listed title(s) not in Plex: {', '.join(missing[:10])}{' ...' if len(missing) > 10 else ''}")
+    if not movies:
+        logger.error(f"No movies matched for channel {channel_name}")
+        return
+
+    channel = tunarr_client.get_channel_by_number(channel_number)
+    if not channel:
+        logger.info(f"Creating new channel: {channel_name} (#{channel_number})")
+        channel = tunarr_client.create_channel(name=channel_name, number=channel_number)
+    elif channel.get('name') != channel_name:
+        logger.info(f"Updating channel name: '{channel.get('name')}' -> '{channel_name}'")
+        tunarr_client.update_channel(channel['id'], name=channel_name)
+
+    media_source_id = tunarr_client.get_plex_media_source_id(plex_client.server_name)
+    if not media_source_id:
+        logger.error(f"Plex server '{plex_client.server_name}' not configured in Tunarr.")
+        return
+
+    items = [{'title': m['title'], 'type': 'movie', 'rating_key': m['ratingKey'],
+              'duration': m['duration'], **({'year': m['year']} if m.get('year') else {})}
+             for m in movies]
+    programs = convert_plex_to_tunarr_programs(items, media_source_id, plex_client.server_name)
+    tunarr_client.add_programs_to_channel(channel['id'], programs)
+    air.set_channel(channel_number, [m['ratingKey'] for m in movies])
+
+    hours = sum(m['duration'] for m in movies) / 3.6e6
+    logger.info(f"✓ {channel_name} (#{channel_number}): {len(movies)} movies, {hours:.0f}h loop")
+    time.sleep(2)  # let Tunarr finish rebuilding guide data before the next write
+
+
 def process_channel(
     plex_client: PlexClient,
     tunarr_client: TunarrClient,
@@ -627,6 +775,26 @@ def process_channel(
                 replace_existing=channel_config.replace_existing,
                 randomize=channel_config.randomize
             )
+        elif channel_config.is_plex_movies:
+            sync_movies_to_channel(
+                plex_client=plex_client,
+                tunarr_client=tunarr_client,
+                source=channel_config.source,
+                channel_name=channel_config.name,
+                channel_number=channel_config.number,
+                config_dir=config_dir,
+            )
+        elif channel_config.is_plex_shows:
+            sync_shows_to_channel(
+                plex_client=plex_client,
+                tunarr_client=tunarr_client,
+                shows=channel_config.shows,
+                channel_name=channel_config.name,
+                channel_number=channel_config.number,
+                max_per_show=channel_config.max_per_show,
+                include_specials=channel_config.include_specials,
+                randomize=channel_config.randomize
+            )
         elif channel_config.is_llm_theme:
             anthropic_api_key = os.getenv('ANTHROPIC_API_KEY')
             if not anthropic_api_key:
@@ -654,6 +822,11 @@ def process_channel(
 
 def main():
     """Main entry point."""
+    import argparse
+    parser = argparse.ArgumentParser(description="Sync channels.yaml into Tunarr")
+    parser.add_argument('--only', help="Comma-separated channel numbers to sync (default: all)")
+    args = parser.parse_args()
+
     # Load environment variables
     load_dotenv()
 
@@ -678,6 +851,14 @@ def main():
 
         # Get config directory for resolving relative file paths
         config_dir = os.path.dirname(os.path.abspath(channels_config_path))
+
+        if args.only:
+            wanted = {int(n) for n in args.only.split(',') if n.strip()}
+            channels = [c for c in channels if c.number in wanted]
+            unknown = wanted - {c.number for c in channels}
+            if unknown:
+                logger.error(f"Channel number(s) not in config: {sorted(unknown)}")
+                sys.exit(1)
 
         logger.info(f"Found {len(channels)} channel(s) to process")
 

@@ -197,3 +197,64 @@ class PlexClient:
             movie_data['summary'] = movie.summary
 
         return movie_data
+
+    def get_show_episodes(self, show_titles: List[str], include_specials: bool = False) -> dict:
+        """Fetch episodes for each named show from the TV libraries.
+
+        Titles are matched exactly first, then case-insensitively.
+
+        Returns:
+            Dict mapping each requested title to a list of episode dicts
+            (empty list if the show wasn't found).
+        """
+        if not self._server:
+            raise RuntimeError("Not connected to Plex server. Call connect() first.")
+
+        by_title = {}
+        for section in self._server.library.sections():
+            if section.type == 'show':
+                for show in section.all():
+                    by_title.setdefault(show.title, show)
+        by_lower = {t.lower(): s for t, s in by_title.items()}
+
+        result = {}
+        for title in show_titles:
+            show = by_title.get(title) or by_lower.get(title.lower())
+            if not show:
+                logger.warning(f"Show not found in Plex: {title}")
+                result[title] = []
+                continue
+            episodes = []
+            for ep in show.episodes():
+                if not include_specials and ep.parentIndex == 0:
+                    continue
+                if not ep.duration:
+                    continue
+                item = {
+                    'title': ep.title,
+                    'type': 'episode',
+                    'rating_key': ep.ratingKey,
+                    'key': ep.key,
+                    'duration': ep.duration,
+                    'year': ep.year,
+                    'summary': ep.summary or '',
+                    'show': show.title,
+                }
+                if item['year'] is None:
+                    del item['year']
+                episodes.append(item)
+            logger.info(f"Found {len(episodes)} episodes of {show.title}")
+            result[title] = episodes
+        return result
+
+    def get_library_movies(self, library: str = 'Movies') -> List[dict]:
+        """All movies in a library as raw Plex metadata dicts (Genre, Director, studio, year...)."""
+        if not self._server:
+            raise RuntimeError("Not connected to Plex server. Call connect() first.")
+        section = self._server.library.section(library)
+        import requests
+        resp = requests.get(f"{self.url}/library/sections/{section.key}/all",
+                            params={'X-Plex-Token': self.token},
+                            headers={'Accept': 'application/json'}, timeout=120)
+        resp.raise_for_status()
+        return resp.json()['MediaContainer'].get('Metadata', [])

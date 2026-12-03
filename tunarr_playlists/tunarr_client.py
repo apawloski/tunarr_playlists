@@ -267,64 +267,46 @@ class TunarrClient:
             return {}
 
     def add_programs_to_channel(self, channel_id: str, programs: List[Dict[str, Any]]) -> None:
-        """Add programs to a channel.
+        """Replace a channel's lineup with the given programs.
 
-        Args:
-            channel_id: Channel ID
-            programs: List of program dictionaries with uniqueId field
+        Programs are resolved against Tunarr's own catalog (populated by its
+        library scans). Tunarr 1.3+ lineups reference catalog programs as
+        {"type": "content", "id": <uuid>, "duration": ms}; programs not yet in
+        the catalog are skipped and will be picked up on a later sync.
         """
-        # First, try to lookup existing programs
         external_ids = [p['uniqueId'] for p in programs]
-        existing_programs = self.batch_lookup_programs(external_ids)
+        existing = {}
+        for i in range(0, len(external_ids), 1000):
+            existing.update(self.batch_lookup_programs(external_ids[i:i + 1000]))
 
-        # Build lineup using persisted program IDs for programs that exist,
-        # and new programs for those that don't
-        lineup = []
-        new_programs = []
+        by_key = {(d.get('mediaSourceId'), str(d.get('externalId'))): (uuid, d)
+                  for uuid, d in existing.items()}
 
-        for i, program in enumerate(programs):
-            # Check if this program already exists in Tunarr
-            # Batch lookup response uses 'mediaSourceId' and 'externalId' field names
-            tunarr_uuid = None
-            for uuid, prog_data in existing_programs.items():
-                if (prog_data.get('mediaSourceId') == program['externalSourceId'] and
-                    prog_data.get('externalId') == program['externalKey']):
-                    tunarr_uuid = uuid
-                    break
+        lineup, skipped = [], []
+        for program in programs:
+            hit = by_key.get((program['externalSourceId'], program['externalKey']))
+            if not hit:
+                skipped.append(program['title'])
+                continue
+            uuid, data = hit
+            lineup.append({
+                'type': 'content',
+                'id': uuid,
+                'duration': data.get('duration') or program['duration'],
+            })
 
-            if tunarr_uuid:
-                # Program exists, reference it as persisted
-                prog_data = existing_programs[tunarr_uuid]
-                duration = prog_data.get('duration') or program['duration']
-                logger.debug(f"Found existing program: {program['title']} -> {tunarr_uuid}")
-                lineup.append({
-                    'type': 'persisted',
-                    'programId': tunarr_uuid,
-                    'duration': duration
-                })
-            else:
-                # Program doesn't exist, add it as new
-                logger.debug(f"Program not found, adding as new: {program['title']}")
-                new_programs.append(program)
-                lineup.append({
-                    'type': 'index',
-                    'index': len(new_programs) - 1
-                })
+        if skipped:
+            logger.warning(f"Skipped {len(skipped)} program(s) not yet in Tunarr's catalog "
+                           f"(e.g. {', '.join(skipped[:5])})")
+        if not lineup:
+            raise RuntimeError("None of the programs were found in Tunarr's catalog")
 
-        # Wrap in the required API format
-        request_body = {
-            'type': 'manual',
-            'append': False,
-            'programs': new_programs,
-            'lineup': lineup
-        }
-
-        try:
-            response = self._request('POST', f'/channels/{channel_id}/programming', json=request_body)
-            logger.info(f"Added {len(programs)} programs to channel {channel_id}")
-        except Exception as e:
-            logger.error(f"Error adding programs to channel: {e}")
-            raise
+        response = self._request('POST', f'/channels/{channel_id}/programming',
+                                 json={'type': 'manual', 'lineup': lineup})
+        kept = len(response.json().get('lineup', []))
+        if kept != len(lineup):
+            raise RuntimeError(f"Sent {len(lineup)} lineup items but Tunarr kept {kept}")
+        logger.info(f"Set {len(lineup)} programs on channel {channel_id}")
 
     def get_channel_programming(self, channel_id: str) -> List[Dict[str, Any]]:
         """Get programming for a channel.

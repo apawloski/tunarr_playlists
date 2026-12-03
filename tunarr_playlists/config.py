@@ -33,8 +33,8 @@ class ChannelConfig:
 
         # Validate source type
         source_type = self.source.get('type')
-        if source_type not in ['plex_playlist', 'letterboxd', 'movie_list', 'llm_theme']:
-            raise ValueError(f"Invalid source type: {source_type}. Must be 'plex_playlist', 'letterboxd', 'movie_list', or 'llm_theme'")
+        if source_type not in ['plex_playlist', 'letterboxd', 'movie_list', 'llm_theme', 'plex_shows', 'plex_movies']:
+            raise ValueError(f"Invalid source type: {source_type}. Must be 'plex_playlist', 'letterboxd', 'movie_list', 'llm_theme', 'plex_shows', or 'plex_movies'")
 
         # Validate source-specific fields
         if source_type == 'plex_playlist':
@@ -49,6 +49,9 @@ class ChannelConfig:
         elif source_type == 'llm_theme':
             if not self.source.get('theme'):
                 raise ValueError("'theme' is required for llm_theme source type")
+        elif source_type == 'plex_shows':
+            if not self.source.get('shows'):
+                raise ValueError("'shows' (a list of Plex show titles) is required for plex_shows source type")
 
     @property
     def source_type(self) -> str:
@@ -104,6 +107,31 @@ class ChannelConfig:
     def llm_filters(self) -> Optional[Dict[str, Any]]:
         """Get LLM filters (if applicable)."""
         return self.source.get('filters')
+
+    @property
+    def is_plex_movies(self) -> bool:
+        """Check if this is a Plex-metadata movie source."""
+        return self.source_type == 'plex_movies'
+
+    @property
+    def is_plex_shows(self) -> bool:
+        """Check if this is a list-of-TV-shows source."""
+        return self.source_type == 'plex_shows'
+
+    @property
+    def shows(self) -> List[str]:
+        """Plex show titles (if applicable)."""
+        return self.source.get('shows', [])
+
+    @property
+    def max_per_show(self) -> Optional[int]:
+        """Cap on episodes taken from any one show, so long-running shows don't swamp the channel."""
+        return self.source.get('max_per_show', 150)
+
+    @property
+    def include_specials(self) -> bool:
+        """Whether to include season 0 (specials)."""
+        return self.source.get('include_specials', False)
 
     def __repr__(self) -> str:
         """String representation."""
